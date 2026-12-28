@@ -105,7 +105,7 @@ public class AuthController {
         return ResponseCookie.from(refreshCookieName, value)
                 .httpOnly(true)
                 .secure(secureCookie)
-                .sameSite("Strict")
+                .sameSite("None")
                 .path("/api/v1/auth")
                 .maxAge(refreshTokenTtl)
                 .build();
@@ -115,7 +115,7 @@ public class AuthController {
         return ResponseCookie.from(refreshCookieName, "")
                 .httpOnly(true)
                 .secure(secureCookie)
-                .sameSite("Strict")
+                .sameSite("None")
                 .path("/api/v1/auth")
                 .maxAge(Duration.ZERO)
                 .build();

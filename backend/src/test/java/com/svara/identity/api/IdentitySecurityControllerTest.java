@@ -118,7 +118,7 @@ class IdentitySecurityControllerTest {
                         org.hamcrest.Matchers.allOf(
                                 org.hamcrest.Matchers.containsString("svara_refresh=opaque-refresh-token"),
                                 org.hamcrest.Matchers.containsString("HttpOnly"),
-                                org.hamcrest.Matchers.containsString("SameSite=Strict")
+                                org.hamcrest.Matchers.containsString("SameSite=None")
                         )));
     }
 }

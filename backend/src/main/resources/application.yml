@@ -59,7 +59,7 @@ springdoc:
   swagger-ui:
     path: /swagger-ui.html
   api-docs:
-    path: /v3/api-docs
+    pa  th: /v3/api-docs
 
 app:
   jwt:
