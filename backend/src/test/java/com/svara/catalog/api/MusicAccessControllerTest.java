@@ -21,7 +21,9 @@ import com.svara.common.security.JwtAuthenticationFilter;
 import com.svara.common.security.JwtService;
 import com.svara.identity.infrastructure.UserRepository;
 import com.svara.moderation.api.AdminModerationController;
+import com.svara.moderation.api.AdminSongController;
 import com.svara.moderation.application.AdminModerationService;
+import com.svara.moderation.application.AdminSongManagementService;
 import com.svara.streaming.api.StreamingController;
 import com.svara.streaming.application.StreamingService;
 import java.util.List;
@@ -38,6 +40,7 @@ import org.springframework.test.web.servlet.MockMvc;
         CatalogController.class,
         ArtistController.class,
         AdminModerationController.class,
+        AdminSongController.class,
         StreamingController.class
 })
 @Import({
@@ -65,6 +68,8 @@ class MusicAccessControllerTest {
     private ArtistSubmissionService artistSubmissionService;
     @MockBean
     private AdminModerationService adminModerationService;
+    @MockBean
+    private AdminSongManagementService adminSongManagementService;
     @MockBean
     private StreamingService streamingService;
     @MockBean
@@ -99,6 +104,14 @@ class MusicAccessControllerTest {
     @WithMockUser(roles = "USER")
     void regularUsersCannotModerateSongs() throws Exception {
         mockMvc.perform(get("/api/v1/admin/submissions"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "USER")
+    void regularUsersCannotDeleteSongs() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/api/v1/admin/songs/{songId}", java.util.UUID.randomUUID()))
                 .andExpect(status().isForbidden());
     }
 }

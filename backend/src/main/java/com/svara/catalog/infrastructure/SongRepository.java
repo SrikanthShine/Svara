@@ -89,4 +89,20 @@ public interface SongRepository extends JpaRepository<SongEntity, UUID> {
             @Param("status") SongStatus status,
             @Param("now") Instant now
     );
+
+    @Query("""
+            SELECT DISTINCT s FROM SongEntity s
+            JOIN FETCH s.artist
+            LEFT JOIN FETCH s.license
+            ORDER BY s.createdAt DESC
+            """)
+    java.util.List<SongEntity> findAllForAdmin();
+
+    @Query("""
+            SELECT s FROM SongEntity s
+            JOIN FETCH s.artist
+            LEFT JOIN FETCH s.license
+            WHERE s.id = :id
+            """)
+    Optional<SongEntity> findWithDetailsById(@Param("id") UUID id);
 }

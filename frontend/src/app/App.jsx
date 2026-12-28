@@ -12,6 +12,7 @@ import ResetPasswordPage from "../modules/auth/ResetPasswordPage.jsx";
 import ExplorePage from "../modules/catalog/ExplorePage.jsx";
 import ArtistUploadPage from "../modules/artist/ArtistUploadPage.jsx";
 import ModerationPage from "../modules/moderation/ModerationPage.jsx";
+import AdminSongsPage from "../modules/moderation/AdminSongsPage.jsx";
 import { restoreAuthSession } from "../modules/auth/authApi.js";
 
 export default function App() {
@@ -49,6 +50,14 @@ export default function App() {
           element={
             <ProtectedRoute roles={["ADMIN"]}>
               <ModerationPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/songs"
+          element={
+            <ProtectedRoute roles={["ADMIN"]}>
+              <AdminSongsPage />
             </ProtectedRoute>
           }
         />

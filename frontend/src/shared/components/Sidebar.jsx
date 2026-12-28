@@ -6,6 +6,7 @@ import {
   Library,
   ListMusic,
   Music2,
+  ShieldCheck,
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { useAuthStore } from "../../modules/auth/authStore.js";
@@ -42,7 +43,10 @@ export default function Sidebar() {
   const creatorLinks = user?.role === "ARTIST"
     ? [{ label: "Upload a song", to: "/artist/upload", icon: Music2 }]
     : user?.role === "ADMIN"
-      ? [{ label: "Song review", to: "/admin/submissions", icon: Music2 }]
+      ? [
+        { label: "Song review", to: "/admin/submissions", icon: Music2 },
+        { label: "Manage songs", to: "/admin/songs", icon: ShieldCheck },
+      ]
       : [];
 
   return (

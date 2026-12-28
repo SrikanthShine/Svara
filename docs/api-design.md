@@ -70,6 +70,8 @@ The catalog currently contains a small, curated public-domain starter set. Searc
 | GET | `/admin/submissions` | ADMIN | List pending submissions with rights evidence |
 | PATCH | `/admin/submissions/{id}/approve` | ADMIN | Approve a pending, licensed submission for public streaming |
 | PATCH | `/admin/submissions/{id}/reject` | ADMIN | Reject a submission; `{ "remarks": "..." }` is required |
+| GET | `/admin/songs` | ADMIN | List all catalog songs, including pending, rejected, and removed records |
+| DELETE | `/admin/songs/{id}` | ADMIN | Permanently delete a song, its license/submission records, and stored audio |
 
 Song lists return `{ items, page, size, totalElements, totalPages }` inside `ApiResponse`. Each song includes its license type, rights holder, attribution, proof URL, and stream URL.
 
@@ -147,7 +149,7 @@ An upload is not public until:
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
 | GET | `/admin/submissions/{id}` | ADMIN | Submission details |
-| PATCH | `/admin/songs/{id}/remove` | ADMIN | Remove published song |
+| PATCH | `/admin/songs/{id}/remove` | ADMIN | Hide a published song without deleting its records |
 | PATCH | `/admin/users/{id}/status` | ADMIN | Enable/disable user |
 | PATCH | `/admin/artists/{id}/verified` | ADMIN | Update verification |
 

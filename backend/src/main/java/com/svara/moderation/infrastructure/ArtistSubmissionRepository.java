@@ -5,6 +5,7 @@ import com.svara.moderation.domain.SubmissionStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -38,4 +39,8 @@ public interface ArtistSubmissionRepository extends JpaRepository<ArtistSubmissi
             WHERE submission.id = :id
             """)
     Optional<ArtistSubmissionEntity> findWithDetailsById(@Param("id") UUID id);
+
+    @Modifying
+    @Query("DELETE FROM ArtistSubmissionEntity submission WHERE submission.song.id = :songId")
+    void deleteBySongId(@Param("songId") UUID songId);
 }

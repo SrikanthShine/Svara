@@ -161,6 +161,26 @@ public class AudioStorageService {
         }
     }
 
+    public void deletePermanently(String key) {
+        try {
+            if (usesSupabase()) {
+                s3Client.deleteObject(DeleteObjectRequest.builder()
+                        .bucket(properties.getBucket())
+                        .key(key)
+                        .build());
+            } else {
+                Files.deleteIfExists(resolvePath(key));
+            }
+        } catch (IOException | SdkException exception) {
+            logger.error("Could not permanently remove audio object {}", key, exception);
+            throw new ApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "AUDIO_DELETE_FAILED",
+                    "Audio file could not be removed"
+            );
+        }
+    }
+
     private void storeInSupabase(String key, MultipartFile file) {
         try (InputStream input = file.getInputStream()) {
             s3Client.putObject(

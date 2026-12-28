@@ -89,6 +89,8 @@ The player links each track's rights/source record. Playback is streamed from Wi
 
 Artist uploads accept MP3 only, up to 50,000,000 bytes by default. Required fields include the rights holder, license basis, attribution, an HTTPS evidence URL, and an explicit rights confirmation. New submissions are private until an ADMIN reviews and approves them. Local development uploads are stored under `AUDIO_STORAGE_PATH`; Docker Compose persists them in the `audio-data` volume. Production Supabase audio remains in a private bucket and is streamed through the backend after catalog and license checks.
 
+Administrators can review submissions and manage the full catalog from the admin navigation. Permanent song deletion removes its catalog, license, and submission records along with its stored audio; the admin UI asks for confirmation before deleting.
+
 Public registration creates only `USER` accounts. To provision a test artist, register normally, then promote that account out-of-band:
 
 ```powershell
