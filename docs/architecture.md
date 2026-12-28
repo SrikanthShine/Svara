@@ -119,7 +119,7 @@ Delivery is selected by the catalog record:
 1. **Curated public-domain starter tracks:** the API redirects to the verified Wikimedia Commons source. The Commons host serves the bytes and handles HTTP range requests.
 2. **Artist uploads (development):** MP3s remain private until approval; the backend serves approved files with `206 Partial Content` for valid single byte ranges and `416 Range Not Satisfiable` for invalid ranges.
 
-S3/R2 audio storage with signed URLs is the production target and is not implemented in this milestone. Staging files must never be directly exposed before review.
+Production audio can use a private Supabase Storage bucket through its S3-compatible API. The backend streams approved objects after rechecking catalog and license status; staging files are not directly exposed before review.
 
 Implementation rules:
 
@@ -136,16 +136,18 @@ The frontend HTML5 Audio element uses range support from the source host or back
 
 ## 7. Storage Architecture
 
-Use Cloudflare R2 or another S3-compatible provider in production:
+Use a private Supabase Storage bucket (S3-compatible) for production artist audio:
 
-- Private or signed-read audio bucket.
+- Backend-only S3 credentials; never expose storage credentials to the browser.
+- Keep artist uploads private until moderation approves the submission.
+- Stream approved objects through the API so catalog and license checks still apply.
 - Public or CDN-backed artwork bucket.
 - Private staging area for artist uploads.
 - Optional public profile-image bucket.
 
-For local development, artist MP3 files are written to `AUDIO_STORAGE_PATH` outside the web root. Docker Compose persists them in a named volume. This local adapter is not the production object-storage implementation.
+For local development, artist MP3 files are written to `AUDIO_STORAGE_PATH` outside the web root. Docker Compose persists them in a named volume. Set `AUDIO_STORAGE_PROVIDER=supabase` in production and configure the Supabase S3 endpoint, region, bucket, and generated server-side access keys.
 
-The development upload path currently accepts MP3 up to 50 MiB and checks for an MPEG audio frame header. Before production, define:
+The upload path accepts MP3 files up to 50,000,000 bytes by default (within Supabase Free's maximum per-file limit) and checks for an MPEG audio frame header. Before production, define:
 
 - Maximum audio duration and whether transcoding is required.
 - Maximum image size and dimensions.
@@ -294,8 +296,8 @@ The current development choices are:
 
 1. Password reset uses configured SMTP; it is disabled by default.
 2. The SPA keeps access tokens in memory and refreshes through an HttpOnly cookie.
-3. Development artist upload is MP3 up to 50 MiB and stores locally; accounts and moderation roles are provisioned out-of-band.
-4. Curated Commons audio redirects to the source; local approved uploads are streamed with HTTP ranges.
+3. Artist upload accepts MP3 up to 50,000,000 bytes and defaults to local development storage; configure Supabase storage for production.
+4. Curated Commons audio redirects to the source; approved artist uploads are streamed with HTTP ranges.
 
 Production decisions still needed include:
 

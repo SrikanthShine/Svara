@@ -4,16 +4,11 @@ import com.svara.streaming.application.StreamingService;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.time.Instant;
 import java.util.Optional;
-import java.util.concurrent.TimeUnit;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Component;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -44,8 +39,8 @@ public class StreamingController {
                     .build();
         }
 
-        Path path = target.audioPath();
-        long fileSize = Files.size(path);
+        var metadata = target.audioMetadata();
+        long fileSize = metadata.size();
         Optional<AudioRange> range = AudioRange.parse(rangeHeader, fileSize);
         if (range.isEmpty()) {
             return ResponseEntity.status(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE)
@@ -56,13 +51,13 @@ public class StreamingController {
 
         AudioRange requested = range.get();
         HttpStatus status = requested.partial() ? HttpStatus.PARTIAL_CONTENT : HttpStatus.OK;
-        StreamingResponseBody body = output -> writeRange(path, requested, output);
+        StreamingResponseBody body = output -> writeRange(target.audioKey(), requested, output);
         return ResponseEntity.status(status)
                 .header(HttpHeaders.ACCEPT_RANGES, "bytes")
                 .header(HttpHeaders.CONTENT_LENGTH, Long.toString(requested.length()))
                 .header(HttpHeaders.CONTENT_TYPE, MediaType.valueOf("audio/mpeg").toString())
                 .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
-                .header(HttpHeaders.ETAG, etag(path, fileSize))
+                .header(HttpHeaders.ETAG, metadata.eTag())
                 .headers(headers -> {
                     if (requested.partial()) {
                         headers.set(HttpHeaders.CONTENT_RANGE, "bytes " + requested.start() + "-" + requested.end() + "/" + fileSize);
@@ -71,9 +66,8 @@ public class StreamingController {
                 .body(body);
     }
 
-    private void writeRange(Path path, AudioRange range, OutputStream output) throws IOException {
-        try (InputStream input = Files.newInputStream(path)) {
-            input.skipNBytes(range.start());
+    private void writeRange(String audioKey, AudioRange range, OutputStream output) throws IOException {
+        try (InputStream input = streamingService.openRange(audioKey, range.start(), range.end())) {
             byte[] buffer = new byte[8192];
             long remaining = range.length();
             while (remaining > 0) {
@@ -85,9 +79,5 @@ public class StreamingController {
                 remaining -= read;
             }
         }
-    }
-
-    private String etag(Path path, long fileSize) throws IOException {
-        return "\"" + fileSize + "-" + Files.getLastModifiedTime(path).to(TimeUnit.MILLISECONDS) + "\"";
     }
 }

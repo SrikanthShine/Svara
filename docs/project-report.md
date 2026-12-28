@@ -14,13 +14,13 @@ Svara is a web-based music discovery and streaming application centered on respo
 
 The repository is a full-stack monorepo. The browser application is written in React and JavaScript, built and served during development by Vite, and styled with Tailwind CSS. The API is a Java 21 Spring Boot modular monolith. PostgreSQL stores account, catalog, license, and moderation data. Flyway applies schema migrations. Docker Compose provides a local multi-service environment containing PostgreSQL, the API, and the frontend.
 
-The implemented end-to-end music path consists of a small rights-documented catalog, search and pagination, a persistent HTML5 audio player, artist MP3 submissions, private local audio storage, and an administrator review queue. Submitted audio is not public merely because the artist supplied a rights declaration. A separate administrator must review and approve the submission. On approval, public catalog access and streaming still check both the song state and active streaming license.
+The implemented end-to-end music path consists of a small rights-documented catalog, search and pagination, a persistent HTML5 audio player, artist MP3 submissions, local or Supabase-compatible private audio storage, and an administrator review queue. Submitted audio is not public merely because the artist supplied a rights declaration. A separate administrator must review and approve the submission. On approval, public catalog access and streaming still check both the song state and active streaming license.
 
 Authentication includes registration, login, rotating refresh tokens, logout, profile management, listening preferences, and optional password-reset email. Public registration creates only ordinary `USER` accounts. `ARTIST` and `ADMIN` roles are provisioned out of band by a trusted operator. This prevents a user from granting themselves upload or moderation permissions through the public registration interface.
 
-Svara is a functional development milestone, not a feature-complete production streaming service. Playlists, favorites, listening history, downloads, wellness functionality, artist artwork, audio object storage, transcoding, malware scanning, rate limiting, and operational auditing are not complete. Audio uploads use local filesystem storage in the current implementation. Docker Compose persists this data in a named volume locally, but many free hosting filesystems are ephemeral.
+Svara is a functional development milestone, not a feature-complete production streaming service. Playlists, favorites, listening history, downloads, wellness functionality, artist artwork, transcoding, malware scanning, rate limiting, and operational auditing are not complete. Audio uploads use local filesystem storage by default for development; production can be configured to use a private Supabase Storage bucket through its S3-compatible API. Free hosting filesystems remain ephemeral and must not be used for production audio.
 
-The project is suitable for local development and demonstrations. Before storing real creator content in a public deployment, persistent object storage, backups, rights-review operations, and production security controls should be addressed.
+The project is suitable for local development and demonstrations. Before storing real creator content in a public deployment, configure durable object storage, backups, rights-review operations, and production security controls.
 
 <div style="page-break-after: always;"></div>
 
@@ -312,7 +312,7 @@ This workflow is a software control, not a legal determination. Operators remain
 
 ### 9.4 File and credential controls
 
-Artist uploads are MP3-only and limited by a configurable 50 MiB default. Audio files are stored under a configured path and are not directly web-served. Production deployments must not expose raw object-storage credentials to the browser. S3-compatible profile-image credentials are backend configuration only.
+Artist uploads are MP3-only and limited by a configurable 50,000,000-byte default. Audio files are stored locally for development or in a private Supabase Storage bucket for production; approved tracks are streamed through the backend and are not directly web-served. Production deployments must not expose raw object-storage credentials to the browser.
 
 ### 9.5 Security work still needed
 
@@ -382,11 +382,11 @@ Typical deployment sequence:
 
 Free backend instances may sleep when idle and take time to wake. Database free tiers may have storage, compute, connection, backup, or lifecycle limits. Free hosts can change policies. A dormant or throttled service can make first page load or login appear slow.
 
-Most important for Svara: a free backend filesystem may be ephemeral. Since artist audio currently uses local disk storage, uploads can disappear after service restart, redeploy, or spin-down on some platforms. A database can preserve metadata while the audio object has been lost, producing a broken playback path.
+Most important for Svara: a free backend filesystem may be ephemeral. If artist audio is configured to use local disk storage, uploads can disappear after service restart, redeploy, or spin-down on some platforms. Production deployments should configure the Supabase audio storage provider; a database can otherwise preserve metadata after the audio object has been lost.
 
 ### 11.3 Production media storage is a prerequisite
 
-The architecture mentions Cloudflare R2 or S3-compatible object storage, but the current S3 client is wired for optional profile images and is not the artist-audio storage adapter. Durable artist content requires implementing an audio object-storage interface, private staging, post-approval delivery, cleanup/retention rules, and production upload handling (for example signed multipart upload). A provider’s free quota does not mean the integration is already present or guaranteed to remain free.
+The backend supports a private Supabase Storage bucket through Supabase's S3-compatible API for artist audio. Production still requires setting the backend storage provider and credentials, creating the private bucket, monitoring free-tier limits, and maintaining recovery and retention procedures. Storage credentials stay on the backend; playback is streamed through the API after approval and license checks.
 
 ### 11.4 Production checklist
 

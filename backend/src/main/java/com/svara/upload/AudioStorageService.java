@@ -1,8 +1,8 @@
 package com.svara.upload;
 
 import com.svara.common.exception.ApiException;
-import java.io.IOException;
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -10,23 +10,45 @@ import java.util.Locale;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
+import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.S3Exception;
 
 @Service
 public class AudioStorageService {
     private static final Logger logger = LoggerFactory.getLogger(AudioStorageService.class);
     private static final String AUDIO_CONTENT_TYPE = "audio/mpeg";
 
+    private final AudioStorageProperties properties;
     private final Path storageDirectory;
     private final long maxUploadBytes;
+    private final S3Client s3Client;
 
-    public AudioStorageService(AudioStorageProperties properties) {
+    public AudioStorageService(
+            AudioStorageProperties properties,
+            @Qualifier("audioS3Client") ObjectProvider<S3Client> audioS3ClientProvider
+    ) {
+        this.properties = properties;
         this.storageDirectory = properties.getStorageDirectory().toAbsolutePath().normalize();
         this.maxUploadBytes = properties.getMaxUploadBytes();
+        this.s3Client = audioS3ClientProvider.getIfAvailable();
         if (maxUploadBytes < 1024) {
             throw new IllegalStateException("Audio upload limit must be at least 1024 bytes");
+        }
+        if (properties.getStorageProvider() == AudioStorageProperties.StorageProvider.SUPABASE
+                && s3Client == null) {
+            throw new IllegalStateException("Supabase audio storage is enabled but its S3 client is unavailable");
         }
     }
 
@@ -52,13 +74,125 @@ public class AudioStorageService {
         }
 
         String key = UUID.randomUUID() + ".mp3";
+        if (usesSupabase()) {
+            storeInSupabase(key, file);
+        } else {
+            storeLocally(key, file);
+        }
+        return new StoredAudio(key, file.getSize(), AUDIO_CONTENT_TYPE);
+    }
+
+    public AudioMetadata getMetadata(String key) {
+        if (usesSupabase()) {
+            try {
+                HeadObjectResponse response = s3Client.headObject(HeadObjectRequest.builder()
+                        .bucket(properties.getBucket())
+                        .key(key)
+                        .build());
+                return new AudioMetadata(response.contentLength(), response.eTag());
+            } catch (S3Exception exception) {
+                if (exception.statusCode() == 404) {
+                    throw audioNotFound();
+                }
+                throw storageUnavailable();
+            } catch (SdkException exception) {
+                throw storageUnavailable();
+            }
+        }
+
+        Path path = resolvePath(key);
+        if (!Files.isRegularFile(path)) {
+            throw audioNotFound();
+        }
+        try {
+            long size = Files.size(path);
+            long modifiedAt = Files.getLastModifiedTime(path).toMillis();
+            return new AudioMetadata(size, "\"" + size + "-" + modifiedAt + "\"");
+        } catch (IOException exception) {
+            throw storageUnavailable();
+        }
+    }
+
+    public InputStream openRange(String key, long start, long end) throws IOException {
+        if (usesSupabase()) {
+            try {
+                return s3Client.getObject(GetObjectRequest.builder()
+                        .bucket(properties.getBucket())
+                        .key(key)
+                        .range("bytes=" + start + "-" + end)
+                        .build());
+            } catch (S3Exception exception) {
+                if (exception.statusCode() == 404) {
+                    throw audioNotFound();
+                }
+                throw storageUnavailable();
+            } catch (SdkException exception) {
+                throw storageUnavailable();
+            }
+        }
+
+        InputStream input = Files.newInputStream(resolvePath(key));
+        try {
+            input.skipNBytes(start);
+            return input;
+        } catch (IOException exception) {
+            input.close();
+            throw exception;
+        }
+    }
+
+    public void delete(String key) {
+        if (usesSupabase()) {
+            try {
+                s3Client.deleteObject(DeleteObjectRequest.builder()
+                        .bucket(properties.getBucket())
+                        .key(key)
+                        .build());
+            } catch (SdkException exception) {
+                logger.error("Could not remove staged audio after a failed submission", exception);
+            }
+            return;
+        }
+
+        try {
+            Files.deleteIfExists(resolvePath(key));
+        } catch (IOException exception) {
+            logger.error("Could not remove staged audio after a failed submission", exception);
+        }
+    }
+
+    private void storeInSupabase(String key, MultipartFile file) {
+        try (InputStream input = file.getInputStream()) {
+            s3Client.putObject(
+                    PutObjectRequest.builder()
+                            .bucket(properties.getBucket())
+                            .key(key)
+                            .contentType(AUDIO_CONTENT_TYPE)
+                            .build(),
+                    RequestBody.fromInputStream(input, file.getSize())
+            );
+        } catch (IOException exception) {
+            throw new ApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "AUDIO_STORAGE_UNAVAILABLE",
+                    "Audio could not be stored"
+            );
+        } catch (SdkException exception) {
+            throw new ApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "AUDIO_STORAGE_UNAVAILABLE",
+                    "Audio could not be stored"
+            );
+        }
+    }
+
+    private void storeLocally(String key, MultipartFile file) {
         Path target = resolvePath(key);
         try {
-            Files.createDirectories(storageDirectory);
+            Files.createDirectories(target.getParent());
             try (InputStream input = file.getInputStream()) {
                 Files.copy(input, target);
             }
-            return new StoredAudio(key, target, file.getSize(), AUDIO_CONTENT_TYPE);
         } catch (IOException exception) {
             throw new ApiException(
                     HttpStatus.SERVICE_UNAVAILABLE,
@@ -68,20 +202,8 @@ public class AudioStorageService {
         }
     }
 
-    public Path resolve(String key) {
-        Path path = resolvePath(key);
-        if (!Files.isRegularFile(path)) {
-            throw new ApiException(HttpStatus.NOT_FOUND, "AUDIO_NOT_FOUND", "Audio file was not found");
-        }
-        return path;
-    }
-
-    public void delete(String key) {
-        try {
-            Files.deleteIfExists(resolvePath(key));
-        } catch (IOException exception) {
-            logger.error("Could not remove staged audio after a failed submission", exception);
-        }
+    private boolean usesSupabase() {
+        return properties.getStorageProvider() == AudioStorageProperties.StorageProvider.SUPABASE;
     }
 
     private Path resolvePath(String key) {
@@ -90,6 +212,18 @@ public class AudioStorageService {
             throw new IllegalArgumentException("Invalid audio storage key");
         }
         return path;
+    }
+
+    private ApiException audioNotFound() {
+        return new ApiException(HttpStatus.NOT_FOUND, "AUDIO_NOT_FOUND", "Audio file was not found");
+    }
+
+    private ApiException storageUnavailable() {
+        return new ApiException(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "AUDIO_STORAGE_UNAVAILABLE",
+                "Audio storage is unavailable"
+        );
     }
 
     private boolean hasMp3Frame(InputStream input, long fileSize) throws IOException {
@@ -133,6 +267,9 @@ public class AudioStorageService {
         return false;
     }
 
-    public record StoredAudio(String key, Path path, long size, String contentType) {
+    public record StoredAudio(String key, long size, String contentType) {
+    }
+
+    public record AudioMetadata(long size, String eTag) {
     }
 }

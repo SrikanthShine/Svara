@@ -2,7 +2,7 @@
 
 Svara is a free music platform designed around legally distributed music, independent artists, traditional music discovery, and responsible listening.
 
-The current implementation includes email/password authentication, profiles and listening preferences, a small rights-checked public-domain catalog, a persistent HTML5 player, and an ARTIST upload workflow that keeps submissions private until ADMIN approval. Playlist/library features and production S3/R2 audio storage remain planned.
+The current implementation includes email/password authentication, profiles and listening preferences, a small rights-checked public-domain catalog, a persistent HTML5 player, and an ARTIST upload workflow that keeps submissions private until ADMIN approval. Artist audio can use local storage for development or a private Supabase Storage bucket in production.
 
 ## Requirements
 
@@ -71,6 +71,8 @@ Password reset is disabled unless `MAIL_ENABLED=true`, `MAIL_FROM`, and SMTP set
 
 `.env.example` documents local configuration names and contains no production credentials. Spring Boot reads database, JWT, SMTP, S3, server, and CORS values from environment variables. Vite exposes only `VITE_`-prefixed values to browser code; never place secrets in frontend environment variables.
 
+For durable artist audio on Render's free plan, set `AUDIO_STORAGE_PROVIDER=supabase` and configure `SUPABASE_STORAGE_ENDPOINT`, `SUPABASE_STORAGE_REGION`, `SUPABASE_STORAGE_BUCKET`, `SUPABASE_STORAGE_ACCESS_KEY_ID`, and `SUPABASE_STORAGE_SECRET_ACCESS_KEY` on the backend service. Create a private Supabase Storage bucket and use the endpoint, region, and generated S3 credentials from the Supabase Storage S3 settings. Keep the S3 secret key only in Render's backend environment; do not add it to Vercel or frontend variables. The backend enforces a 50,000,000-byte upload limit to fit Supabase Free's 50 MB maximum.
+
 Access tokens remain in frontend memory. Refresh tokens are opaque, stored hashed in PostgreSQL, rotated on refresh, and delivered only through an HttpOnly, SameSite cookie. Enable `AUTH_COOKIE_SECURE=true` behind HTTPS in production. Password reset and profile image upload need external SMTP and S3-compatible credentials, respectively.
 
 Administrators must be provisioned out-of-band; public registration cannot create `ARTIST` or `ADMIN` accounts. Rate limiting, email verification, and account deletion are not part of this milestone.
@@ -85,7 +87,7 @@ The Flyway V2 migration seeds three public-domain recordings with Wikimedia Comm
 
 The player links each track's rights/source record. Playback is streamed from Wikimedia Commons, so availability depends on that host. Svara does not scrape or proxy audio from YouTube, Spotify, or other music services.
 
-Artist uploads accept MP3 only, up to 50 MiB by default. Required fields include the rights holder, license basis, attribution, an HTTPS evidence URL, and an explicit rights confirmation. New submissions are private until an ADMIN reviews and approves them. Local uploads are stored under `AUDIO_STORAGE_PATH`; Docker Compose persists them in the `audio-data` volume. Local disk storage is a development setup, not the production S3/R2 storage target.
+Artist uploads accept MP3 only, up to 50,000,000 bytes by default. Required fields include the rights holder, license basis, attribution, an HTTPS evidence URL, and an explicit rights confirmation. New submissions are private until an ADMIN reviews and approves them. Local development uploads are stored under `AUDIO_STORAGE_PATH`; Docker Compose persists them in the `audio-data` volume. Production Supabase audio remains in a private bucket and is streamed through the backend after catalog and license checks.
 
 Public registration creates only `USER` accounts. To provision a test artist, register normally, then promote that account out-of-band:
 

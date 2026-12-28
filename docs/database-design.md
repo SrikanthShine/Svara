@@ -74,7 +74,7 @@ The implemented migration constrains roles to `USER`, `ARTIST`, or `ADMIN`, defa
 | created_at | timestamptz | Required |
 | updated_at | timestamptz | Required |
 
-The V2 check constraint requires exactly one of `audio_storage_key` and `external_audio_url`. Artist uploads are MP3 files kept in private local storage in this development milestone; the storage path is configurable and Docker Compose persists it in a named volume. Production S3/R2 audio storage is not implemented yet.
+The V2 check constraint requires exactly one of `audio_storage_key` and `external_audio_url`. Artist uploads are MP3 files kept private until approval. Local development storage is configurable and Docker Compose persists it in a named volume; production can use a private Supabase Storage bucket through its S3-compatible API.
 
 Albums, artwork, play counts, lyrics, descriptions, and traditional-music fields remain future schema additions.
 

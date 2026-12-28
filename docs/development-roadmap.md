@@ -266,7 +266,7 @@
 
 ## Milestone 6: Artist and Moderation Platform
 
-**Status: Initial submission/review flow implemented.** ARTIST accounts can upload MP3s with a rights declaration and HTTPS evidence; files remain private until ADMIN approval. Local disk storage is for development only. Artwork, edit/withdraw flows, storage scanning/transcoding, and S3/R2 audio storage remain planned.
+**Status: Initial submission/review flow implemented.** ARTIST accounts can upload MP3s with a rights declaration and HTTPS evidence; files remain private until ADMIN approval. Local disk storage is for development, with Supabase Storage available for durable production audio. Artwork, edit/withdraw flows, storage scanning, and transcoding remain planned.
 
 ### Features
 

@@ -73,9 +73,9 @@ The catalog currently contains a small, curated public-domain starter set. Searc
 
 Song lists return `{ items, page, size, totalElements, totalPages }` inside `ApiResponse`. Each song includes its license type, rights holder, attribution, proof URL, and stream URL.
 
-Artist upload is multipart form data with a JSON `metadata` part and an MP3 `file` part. Metadata includes `title`, `artistName`, `genre`, `language`, `licenseType`, `rightsHolder`, `attributionText`, `licenseProofUrl` (HTTPS), and `rightsConfirmed: true`. MP3 is the only accepted format; the default maximum is 50 MiB. Rights evidence is mandatory, and artist declarations do not publish automatically. Admin rejection requires a non-blank reason.
+Artist upload is multipart form data with a JSON `metadata` part and an MP3 `file` part. Metadata includes `title`, `artistName`, `genre`, `language`, `licenseType`, `rightsHolder`, `attributionText`, `licenseProofUrl` (HTTPS), and `rightsConfirmed: true`. MP3 is the only accepted format; the default maximum is 50,000,000 bytes. Rights evidence is mandatory, and artist declarations do not publish automatically. Admin rejection requires a non-blank reason.
 
-Local development uploads are stored under `AUDIO_STORAGE_PATH` (Docker Compose uses a persistent named volume). S3/R2 audio storage and production transcoding/scanning are not yet implemented. Public-domain Commons tracks redirect only after the backend rechecks their approved status and current streaming license; the Commons host handles the byte-range response.
+Local development uploads are stored under `AUDIO_STORAGE_PATH` (Docker Compose uses a persistent named volume). Production uploads use a private Supabase Storage bucket via its S3-compatible API and are streamed through the backend with byte-range support. Public-domain Commons tracks redirect only after the backend rechecks their approved status and current streaming license; the Commons host handles the byte-range response.
 
 ### Remaining planned catalog and streaming APIs
 

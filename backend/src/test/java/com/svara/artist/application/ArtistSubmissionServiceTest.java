@@ -20,7 +20,6 @@ import com.svara.moderation.domain.ArtistSubmissionEntity;
 import com.svara.moderation.infrastructure.ArtistSubmissionRepository;
 import com.svara.upload.AudioStorageService;
 import jakarta.persistence.EntityManager;
-import java.nio.file.Path;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -78,7 +77,7 @@ class ArtistSubmissionServiceTest {
         UserEntity user = new UserEntity(userId, "artist", "artist@example.com", "hash", UserRole.ARTIST, "Artist");
         MultipartFile file = org.mockito.Mockito.mock(MultipartFile.class);
         when(audioStorageService.store(file)).thenReturn(new AudioStorageService.StoredAudio(
-                "audio.mp3", Path.of("audio.mp3"), 2048, "audio/mpeg"
+                "audio.mp3", 2048, "audio/mpeg"
         ));
         when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(artistRepository.findByUserId(userId)).thenReturn(Optional.empty());
