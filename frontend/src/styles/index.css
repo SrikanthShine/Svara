@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #0b0c0f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 2px solid #c5f36b;
+  outline-offset: 3px;
+}
+
+@layer components {
+  .section-label {
+    @apply text-[10px] font-semibold uppercase tracking-[0.18em] text-muted;
+  }
+
+  .nav-link {
+    @apply flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted transition-colors hover:bg-white/[0.04] hover:text-white;
+  }
+
+  .nav-link-active {
+    @apply bg-white/[0.055] font-medium text-white;
+  }
+
+  .mobile-nav-link {
+    @apply grid size-9 place-items-center rounded-lg transition-colors hover:bg-white/[0.06];
+  }
+
+  .primary-button {
+    @apply rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-ink transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .secondary-button {
+    @apply rounded-xl border border-white/[0.12] bg-white/[0.045] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:border-white/25 hover:bg-white/[0.08];
+  }
+
+  .profile-card {
+    @apply rounded-2xl border border-white/[0.08] bg-panel p-5 sm:p-6;
+  }
+
+  .form-input {
+    @apply w-full rounded-xl border border-white/[0.1] bg-white/[0.035] px-3.5 py-3 text-sm text-white outline-none transition-colors placeholder:text-muted focus:border-accent/60;
+  }
+}
+
+.hero-glow {
+  background: radial-gradient(circle, rgba(197, 243, 107, 0.11), transparent 68%);
+}
+
+.hero-orbit {
+  transform: rotate(-24deg);
+}
+
+.animate-fade-in {
+  animation: fade-in 600ms ease-out both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
